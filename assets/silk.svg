@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 270">
+<defs>
+<linearGradient id="s" x2=".2" y2="1"><stop stop-color="#ff7970"/><stop offset=".08" stop-color="#d3182a"/><stop offset=".27" stop-color="#860016"/><stop offset=".47" stop-color="#f3393d"/><stop offset=".63" stop-color="#c00623"/><stop offset=".89" stop-color="#740015"/><stop offset="1" stop-color="#f44544"/></linearGradient>
+<linearGradient id="k"><stop stop-color="#740012"/><stop offset=".23" stop-color="#ed2630"/><stop offset=".38" stop-color="#ff5d54"/><stop offset=".7" stop-color="#d10a25"/><stop offset="1" stop-color="#830019"/></linearGradient>
+<g id="l" fill="url(#s)" stroke="#730015">
+<path d="M220 108Q166 119 130 161T16 214L72 224 63 262Q133 242 157 199T220 133Z"/>
+<path d="M220 102C137 11 59 -4 42 37S0 178 79 168Q160 151 220 119Z"/>
+<path fill="#720018" d="M41 140Q57 90 205 116Q49 201 41 140"/>
+<path d="M43 138Q65 113 194 118Q69 128 69 166Q36 163 43 138"/>
+<path fill="#ff7970" opacity=".55" stroke="none" d="M50 36Q82 -6 197 90Q83 6 50 36M115 76Q171 87 202 110Z"/>
+</g></defs>
+<use href="#l"/><use href="#l" transform="translate(440) scale(-1 1)"/>
+<path fill="url(#k)" stroke="#710017" d="M193 84Q215 72 247 83Q257 111 245 142Q224 152 193 143Q181 117 193 84"/>
+</svg>

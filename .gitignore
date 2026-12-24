@@ -1,0 +1,8 @@
+dist/
+Christmas.html
+
+.env*
+.dev.vars*
+cards/
+attachments/
+__pycache__/

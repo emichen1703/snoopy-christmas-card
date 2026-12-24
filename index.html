@@ -1,0 +1,44 @@
+<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>A little Christmas magic</title>
+<style>
+@font-face{font-family:c;src:url(assets/c.ttf)}@font-face{font-family:d;src:url(assets/d.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#241521;font:22px c;color:#fff5dc;overflow:hidden;text-align:center}button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:none;padding:6px 13px;touch-action:manipulation}button:hover{filter:brightness(1.15);text-decoration:underline}main,section,.full,body:after{position:absolute;inset:0;overflow:hidden}body:after{content:'';pointer-events:none;background:url(assets/noise.svg);opacity:.22;mix-blend-mode:overlay;z-index:8}
+nav,footer{position:absolute;z-index:6;left:0;width:100%;display:flex;justify-content:space-between;padding:max(12px,env(safe-area-inset-top)) 3vw;text-shadow:0 1px 5px #510013}nav button,footer button{font:17px c;background:#28122377;border:1px solid #fff6;border-radius:32px;color:white;padding:7px 17px}
+footer{bottom:env(safe-area-inset-bottom);justify-content:center;gap:10px;flex-wrap:wrap}
+img{width:100%;display:block;pointer-events:none;user-select:none}.obj,.center{position:absolute;left:50%;top:50%;translate:-50% -50%}.obj{pointer-events:none}
+.red{background:radial-gradient(ellipse,#d62932,#a70c20 85%)}.paper{background:#fff3dd;color:#73252a}.night{background:linear-gradient(#10162f,#293767 77%,#939dc7)}.pink{background:radial-gradient(ellipse at 12% 23%,#ffa68588,transparent 44%),radial-gradient(ellipse at 90% 34%,#ef936766,transparent 36%),linear-gradient(#ffe4d4,#ffdbc6 66%,#fff9ed);color:#8e2330}
+.strip{position:absolute;top:40%;translate:0 -50%;width:100%;height:clamp(52px,10vh,102px);background:linear-gradient(#720015,#fe5051 4%,#be0620 10%,#ed2831 38%,#cb061d 70%,#960016 92%,#ff504c 96%,#650019);box-shadow:0 8px 14px #45000888;transition:transform .65s}
+.strip:after{content:'';position:absolute;inset:8% 0;border-block:1px dashed #ffb075aa}
+.open{width:min(86vw,56vh,470px);top:40%;padding:0;touch-action:none;filter:drop-shadow(0 10px 7px #43010e88);transition:.65s}.open img{transform:translateY(9%);position:relative}
+.tag{position:absolute;top:56%;left:9%;width:82%;background:#fff0ce;color:#992030;rotate:-4deg;border-radius:12px;padding:13% 3% 6%;outline:1px dashed #b77c39;outline-offset:-9px;font:clamp(27px,min(7.8vw,5.4vh),46px)/1.1 d;box-shadow:0 4px #c79662}
+.tag small{display:block;margin-top:6%;font: .53em c;color:#66402c;letter-spacing:1px}.tag small:before,.tag small:after{content:' ✦ ';color:#be872f}
+.half{transition:transform 1.45s .42s cubic-bezier(.6,0,.3,1);filter:drop-shadow(0 0 14px #120416)}
+.out .half:first-child,.out .half:first-child .strip{transform:translateX(-70%) rotate(-8deg)}.out .half:nth-child(2),.out .half:nth-child(2) .strip{transform:translateX(70%) rotate(8deg)}.out .open{transform:translateY(110vh) rotate(25deg)}.out .open img{scale:1.6 .55;transition:.4s}
+.glow img,.twinkle img{animation:shine 2.4s infinite alternate}.float img,.float{animation:sway 3s infinite alternate ease-in-out}.walk img{animation:step .65s infinite alternate}.jump img{animation:step 1.2s infinite alternate}.flake img{animation:spin 30s linear infinite}
+@keyframes shine{to{filter:drop-shadow(0 0 9px #ffdd74) brightness(1.35)}}@keyframes sway{to{transform:translateY(-5px) rotate(4deg)}}@keyframes step{to{transform:translateY(-7%) rotate(-3deg)}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes fall{to{transform:translate(-35px,118vh) rotate(190deg)}}@keyframes pan{to{transform:translateX(8vw)}}@keyframes write{to{stroke-dashoffset:0}}@keyframes appear{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}@keyframes steam{to{transform:translateY(-25px);opacity:0}}
+.caption{position:absolute;top:15%;width:100%;font:clamp(22px,min(5.6vw,4.7vh),46px)/1.45 d;animation:appear 3s both}
+.focus{top:45%;width:min(23vw,18vh);filter:drop-shadow(0 0 22px #ffcf51);padding:0}.focus:after{content:'Touch the star';white-space:nowrap;position:absolute;left:50%;translate:-50%;font-size:19px}
+.island{height:min(100vw,72vh);aspect-ratio:1;position:absolute;left:50%;bottom:7%;translate:-50%}
+.wish{position:absolute;top:15%;left:50%;translate:-50%;width:min(90vw,68vh);overflow:visible}.wish path{stroke-dasharray:1;stroke-dashoffset:1;animation:write 4s linear forwards}
+.present{width:32%;top:84%;left:64%;padding:0}.name{position:absolute;top:59%;left:50%;translate:-50%;background:#fff1cf;color:#8e1a28;rotate:-6deg;min-width:60%;max-width:115%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:1px 2px 4px #451a19;font:22px d}
+.box{width:min(66vw,44vh);aspect-ratio:1;top:68%;perspective:900px;transition:1s}.face,.lid{position:absolute;background:linear-gradient(95deg,#aa1923,#ee4732 32%,#cf2324);border:2px solid #80272a;box-shadow:0 9px 12px #56142155;left:5%;width:90%;height:49%;bottom:0}.lid{width:98%;left:1%;height:16%;bottom:43%;transition:1s .85s;transform-origin:top}.tail{position:absolute;width:12%;height:57%;background:linear-gradient(90deg,#b8782b,#ffdb82,#dc9138);bottom:1%;transition:.85s .35s}.knot{position:absolute;bottom:30%;left:10%;width:80%;transition:.6s}
+.unbox .knot{transform:scale(1.4,.35) translateY(-160%);opacity:0}.unbox .tail{transform:translate(var(--x),100%) rotate(55deg);opacity:0}.unbox .lid{transform:translateY(-190%) rotateX(105deg);opacity:0}.unbox .box{translate:-50% 65vh;transition-delay:2.7s}
+.book{width:min(92vw,112vh,910px);aspect-ratio:1.6;perspective:1500px;filter:drop-shadow(0 16px 18px #41153155);container-type:inline-size}
+.page{width:50%;height:100%;position:absolute;overflow:hidden;box-shadow:inset 0 0 0 5px #fff6,inset 0 0 0 6px #ac772c66}
+.right{left:50%;background:linear-gradient(90deg,#decaaf,#fff3de 8%);color:#82232a;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:4%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:3.6cqw d}
+.left{transform-origin:right;transition:transform 1.4s 3s;touch-action:none}.closed .left{transform:rotateY(179deg)}.closed{transform:translate(-12%,32vh) scale(.21);opacity:0}.rise{animation:rise 1.9s 1.6s both}@keyframes rise{0%{transform:translate(-12%,25vh) scale(.2);clip-path:inset(0 0 100%)}45%{transform:translate(-10%,-4vh) scale(.35);clip-path:inset(0)}100%{transform:none;clip-path:inset(0)}}
+.item{position:absolute;translate:-50% -50%;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer;user-select:none}.selected{outline:1px dashed currentColor}.secret{border-radius:50%;box-shadow:0 0 8px 3px #ffdb67}
+#panel{position:absolute;bottom:0;background:#fff3df;color:#74232c;width:100%;max-height:40dvh;overflow:auto;padding:10px 4% max(14px,env(safe-area-inset-bottom));font:17px c}
+#panel button,input,textarea,select,dialog button{background:#f7e1c8;border:1px solid #bd9469;border-radius:9px;padding:6px;margin:3px;max-width:90%}#panel button img{width:43px}#panel button:active{background:#eab17b}.edit .book{top:32%;width:min(94vw,75vh)}dialog{border:0;border-radius:12px;background:#fff4df;color:#842032;max-width:90vw;overflow-wrap:anywhere}dialog img{max-height:60vh;object-fit:contain}
+@media(max-aspect-ratio:3/4){.island{bottom:15%}.wish{top:24%}.book{width:96vw}.caption{top:21%}.right{font-size:4.3cqw}}
+@media(prefers-reduced-motion:reduce){*,*:after{animation-duration:.001s!important;animation-iteration-count:1!important;transition:none!important}}
+.tag{top:72%;padding-top:20%;padding-bottom:7%}
+.open img{transform:translateY(9%) scale(.89)}
+.open,.strip{top:37%}
+#wrap .red{background:radial-gradient(ellipse,#cd2026,#980f1a)}
+.unbox>.obj:not(.twinkle){opacity:0;transition:opacity 1s 1.55s}
+.twinkle img,.glow img{animation-delay:var(--delay,0s)}
+#wrap .half{pointer-events:none}
+#wrap .strip{pointer-events:auto;touch-action:none;cursor:grab}
+@media(max-aspect-ratio:3/4){.tag{top:74%}.open,.strip{top:38%}.wish{top:25%}}
+</style>
+<main></main><nav><button id=mute>Sound on</button><button id=skip>Skip Intro</button></nav><dialog id=pop></dialog><script src="story.js"></script>
