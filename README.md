@@ -22,3 +22,9 @@
 - `worker.mjs` 提供页面和快照读写。
 
 角色和录音权利归各自权利人所有。公开分发素材前请确认授权。
+
+## GitHub Pages 与本机草稿
+
+在 Settings → Pages 选择 Deploy from a branch、main 和 /docs。运行 `python3 build.py` 后提交更新的 docs/index.html。此版本通过原站点的 Worker 保存分享快照。
+
+自动草稿保存在浏览器 IndexedDB 内。主页和每个分享链接分开保存，手动选择本机草稿才能恢复。不同浏览器或域名之间不会同步，共用同一浏览器配置的人可以查看本机草稿。仅在点击分享时将快照上传至云端。

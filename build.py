@@ -10,3 +10,5 @@ for f in Path('assets').iterdir():
 Path('Christmas.html').write_text(s.replace('<script src="story.js"></script>','<script>window.media='+json.dumps(media)+'</script><script id=code>'+Path('story.js').read_text()+'</script>'))
 Path('dist/server').mkdir(parents=True,exist_ok=True)
 Path('dist/server/index.js').write_text(Path('worker.mjs').read_text()+'\nconst html='+json.dumps(Path('Christmas.html').read_text())+';')
+Path('docs').mkdir(exist_ok=True)
+Path('docs/index.html').write_bytes(Path('Christmas.html').read_bytes())

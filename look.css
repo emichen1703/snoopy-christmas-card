@@ -265,3 +265,7 @@ footer:has(#jump) .upload{padding:8px 12px;font-size:14px}
 .pink:not(.edit) .right.han>div:nth-child(2){margin:1% 0!important;font-size:6.4cqw}
 .pink:not(.edit) .right.han.long>div:nth-child(3){font-size:4.65cqw!important}
 }
+#resume{position:absolute;bottom:calc(3% + env(safe-area-inset-bottom));left:50%;translate:-50%;white-space:nowrap;color:#fff6dd;background:#721629ed;border:1px solid #ffe2bd99;border-radius:30px;font:15px system-ui;padding:10px 20px}
+.out #resume{display:none}
+#draftStatus{font:13px/1.6 system-ui;color:#78402e}
+#entries button{font:15px system-ui;padding:10px}

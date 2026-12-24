@@ -19,7 +19,7 @@ function intro(){
 skip.hidden=false;skip.textContent='Skip Intro';skip.onclick=()=>finish()
 seed=3;let pat=pattern(),edge=many(90,i=>(49+rand()*2)+'% '+i*100/89+'%')
 main.innerHTML='<section id=wrap>'+[0,100].map(x=>`<div class="full half" style="clip-path:polygon(${x}% 0,${edge},${x}% 100%)"><div class="full red">${pat}</div><div class=strip></div></div>`).join('')+'<button class="center open"><div class=tag>A little Christmas<br>magic awaits...<small>Tap to unwrap</small></div>'+img('silk')+'</button></section>'
-let b=$('.open'),start
+refreshResume();let b=$('.open'),start
 b.onpointerdown=e=>{start=e.clientX;b.setPointerCapture(e.pointerId)}
 b.onpointermove=e=>{if(start!=null&&Math.abs(e.clientX-start)>35)unwrap()}
 b.onpointerup=()=>start=null;b.onclick=unwrap;document.querySelectorAll(".strip").forEach(el=>{el.onpointerdown=e=>{start=e.clientX;el.setPointerCapture(e.pointerId)};el.onpointermove=b.onpointermove;el.onpointerup=b.onpointerup;el.onclick=unwrap})
@@ -54,6 +54,98 @@ $('.box').onclick=e=>{e.currentTarget.disabled=true;play(1);let s=$('section');s
 }
 const item=(n,x=50,y=50,w=28)=>({n,x,y,w,r:0})
 let data=window.card||{theme:2,name:'You',msg:'May your days be merry and bright,\nand all your Christmases be white.',items:[item('tree',64,54,70),item('cup',31,67,56),item('bird',29,38,23),item('bow',24,16,30),item('gift',77,79,25),{...item('star',65,48,13),secret:'A little extra love for you!'}]},edit=false,selected=-1
+// Only local records use this key. Shared payloads never contain draft ids.
+const pagesHost=location.hostname==='emichen1703.github.io'
+const apiRoot=pagesHost?'https://little-christmas-post-7m42.cycemily.chatgpt.site':''
+const sourceId=new URLSearchParams(location.search).get('card')
+const scope=sourceId?'shared/'+sourceId:window.card?'export/'+location.pathname:'home'
+let db,draftId,dirty=false,revision=0,timer,saveText='草稿仅保存在本浏览器'
+function statusText(text){
+ saveText=text
+ const line=$('#draftStatus')
+ if(line)line.textContent=text
+}
+function openDrafts(){
+ try{
+  const request=indexedDB.open('christmas-keepsakes',1)
+  request.onupgradeneeded=()=>request.result.createObjectStore('cards',{keyPath:'id'}).createIndex('scope','scope')
+  request.onsuccess=()=>{
+   db=request.result
+   if(dirty)flushDraft()
+   refreshResume()
+  }
+  request.onerror=()=>statusText('自动保存不可用，请导出备份')
+ }catch{statusText('自动保存不可用，请导出备份')}
+}
+function legacy(){
+ try{return scope==='home'&&localStorage.getItem('xmas')}catch{return null}
+}
+function refreshResume(){
+ if(!db||scope!=='home'||!$('#wrap'))return
+ const q=db.transaction('cards').objectStore('cards').index('scope').count(scope)
+ q.onsuccess=()=>{
+  if(!$('#wrap')||$('#resume')||(!q.result&&!legacy()))return
+  $('#wrap').insertAdjacentHTML('beforeend','<button id="resume" onclick="draftList()">继续本机草稿</button>')
+ }
+}
+function changed(){
+ dirty=true;revision++
+ statusText('正在保存…')
+ clearTimeout(timer)
+ timer=setTimeout(flushDraft,300)
+}
+function flushDraft(){
+ clearTimeout(timer)
+ if(!dirty||!db)return
+ const v=revision
+ const failed=()=>{if(v===revision){dirty=true;statusText('保存失败，请导出备份')}}
+ try{
+  if(!draftId)draftId=crypto.randomUUID()
+  const tx=db.transaction('cards','readwrite')
+  tx.onabort=failed
+  tx.oncomplete=()=>{if(v===revision)statusText('已自动保存到本浏览器')}
+  tx.objectStore('cards').put({scope,id:draftId,time:Date.now(),card:data})
+  dirty=false
+ }catch{failed()}
+}
+function draftList(){
+ if(!db)return popup('本机存储不可用，请导出备份。')
+ flushDraft()
+ const req=db.transaction('cards').objectStore('cards').index('scope').getAll(scope)
+ req.onsuccess=()=>{
+  const rows=req.result.sort((a,b)=>b.time-a.time)
+  if(legacy())try{rows.push({card:JSON.parse(legacy())})}catch{}
+  if(!rows.length)return popup('此页面在本浏览器还没有草稿。')
+  popup('<strong>本机草稿</strong><div id="entries"></div>')
+  for(const row of rows){
+   const line=document.createElement('div'),open=document.createElement('button'),del=document.createElement('button')
+   open.textContent=row.time?new Date(row.time).toLocaleString():'旧版手动草稿'
+   open.onclick=()=>{
+    if(dirty)return alert('当前草稿尚未保存，请先导出备份。')
+    revision++;draftId=row.id;data=row.card
+    pop.close();statusText('已打开本机草稿');editor()
+   }
+   del.textContent='删除'
+   del.onclick=()=>{
+    if(!confirm('删除这份本机草稿？已分享的链接不受影响。'))return
+    if(row.id){
+     const tx=db.transaction('cards','readwrite')
+     tx.objectStore('cards').delete(row.id)
+     tx.oncomplete=()=>{
+      if(draftId===row.id){draftId=undefined;revision++;statusText('草稿已删除，继续编辑将另存')}
+      line.remove()
+     }
+    }else{localStorage.removeItem('xmas');line.remove()}
+    $('#resume')?.remove()
+   }
+   line.append(open,del);$('#entries').append(line)
+  }
+ }
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushDraft()})
+window.addEventListener('pagehide',flushDraft)
+openDrafts()
+
 const current=()=>data.items[selected]
 function popup(html){pop.innerHTML=html+'<br><button onclick="pop.close()">Close</button>';pop.showModal()}
 const photo=v=>typeof v=='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v)
@@ -75,7 +167,7 @@ function albumHTML(manage){
  return data.memories.map((v,i)=>'<figure><button class="print" aria-label="查看回忆照片 '+(i+1)+'" onclick="viewMemory('+i+')"><img class="memory" alt="回忆照片 '+(i+1)+'" src="'+v+'"></button>'+(manage?'<button onclick="removeMemory('+i+')">移除</button>':'')+'</figure>').join('')
 }
 function viewMemory(i){popup('<img class="largePhoto" alt="回忆照片" src="'+data.memories[i]+'">')}
-function removeMemory(i){data.memories.splice(i,1);editAlbum()}
+function removeMemory(i){data.memories.splice(i,1);editAlbum();changed()}
 function editAlbum(){$('#photos').innerHTML=albumHTML(true)}
 function showAlbum(){
  if(!data.memories.length)return
@@ -89,7 +181,8 @@ function showAlbum(){
  spread.onscroll=()=>jump.textContent=spread.scrollTop>spread.clientHeight*.45?'返回贺卡 ↑':'回忆照片 ↓'
  $('footer').prepend(jump)
 }
-function render(){
+function render(modified=false){
+if(modified)changed()
 separatePhotos()
 let b=$('.book');b.innerHTML='<div class="page right"><div style="font:5.2cqw d">Merry Christmas</div><div style="margin:4% 0">'+esc(data.name)+'</div><div style="font: '+(data.msg.length>80?2.65:3.5)+'cqw c;max-width:100%">'+esc(data.msg.replace(/([。！？]) +(?=[A-Za-z])/g,'$1\n'))+'</div>'+img('bow').replace('<img','<img style="width:22%"')+'</div><div class="page left '+themes[data.theme]+'">'+border()+data.items.map((o,i)=>`<div class="item ${edit&&i==selected?'selected':''} ${o.secret?'secret':''}" style="left:${+o.x}%;top:${+o.y}%;width:${+o.w}%;rotate:${+o.r}deg;font-size:calc(${o.w/6}cqw * var(--textScale,1))">${lib.includes(o.n)?img(o.n):esc(o.text)}</div>`).join('')+'</div>'
 const letter=b.querySelector('.right'),han=/\p{Script=Han}/u.test(data.name+data.msg)
@@ -99,8 +192,8 @@ b.querySelectorAll('.item').forEach((el,i)=>{
 let o=data.items[i]
 if(!edit){if(o.secret)el.onclick=()=>{play(2);popup(photo(o.secret)?'<img src="'+o.secret+'">':esc(o.secret))};return}
 el.onpointerdown=e=>{e.preventDefault();selected=i;$('.selected')?.classList.remove('selected');el.classList.add('selected');sync();el.setPointerCapture(e.pointerId);let rect=el.parentNode.getBoundingClientRect(),x=o.x,y=o.y
-el.onpointermove=f=>{o.x=Math.max(0,Math.min(100,x+(f.clientX-e.clientX)*100/rect.width));o.y=Math.max(0,Math.min(100,y+(f.clientY-e.clientY)*100/rect.height));el.style.left=o.x+'%';el.style.top=o.y+'%'}
-el.onlostpointercapture=()=>el.onpointermove=null}
+el.onpointermove=f=>{o.x=Math.max(0,Math.min(100,x+(f.clientX-e.clientX)*100/rect.width));o.y=Math.max(0,Math.min(100,y+(f.clientY-e.clientY)*100/rect.height));el.style.left=o.x+'%';el.style.top=o.y+'%';changed()}
+el.onlostpointercapture=()=>{el.onpointermove=null;flushDraft()}}
 })
 }
 function controls(){
@@ -108,45 +201,46 @@ skip.hidden=true
 main.insertAdjacentHTML('beforeend','<footer><button onclick="intro()">Replay</button><button class="upload" onclick="upload(false)">添加回忆照片</button><button onclick="editor()">DIY Card</button>'+(data.items.some(o=>o.secret)?'<span style="color:#73252a;font-size:17px">Tap a glowing ornament</span>':'')+'</footer>')
 showAlbum()
 }
-function finish(){edit=false;main.innerHTML='<section class=pink>'+frame()+'<div class="center book"></div></section>';render();controls()}
+function finish(){flushDraft();edit=false;main.innerHTML='<section class=pink>'+frame()+'<div class="center book"></div></section>';render();controls()}
 function sync(){if(current()){sizeInput.value=current().w;angle.value=current().r}}
-function add(o){data.items.push(o);selected=data.items.length-1;render();sync()}
+function add(o){data.items.push(o);selected=data.items.length-1;render(true);sync()}
 function editor(){
 separatePhotos()
 edit=true;selected=data.items.length-1;skip.hidden=false;skip.textContent='Preview';skip.onclick=finish
 main.innerHTML=`<section class="pink edit"><div class="center book"></div></section><div id=panel>
-<div class="quick"><button class="upload" onclick="upload(false)">添加回忆照片</button><button id=share>分享 Share</button></div><div id=photos></div><select id=theme>${['Classic Christmas Red','Under the Stars','Christmas Ribbons','Watercolour Christmas'].map((t,i)=>'<option '+(i==data.theme?'selected':'')+'>'+t+'</option>').join('')}</select>
+<div class="quick"><button class="upload" onclick="upload(false)">添加回忆照片</button><button id=share>分享 Share</button><div id=draftStatus role=status></div></div><div id=photos></div><select id=theme>${['Classic Christmas Red','Under the Stars','Christmas Ribbons','Watercolour Christmas'].map((t,i)=>'<option '+(i==data.theme?'selected':'')+'>'+t+'</option>').join('')}</select>
 <input id=recipient maxlength=22 placeholder="To" value="${esc(data.name)}"><input id=message size=35 maxlength=120 placeholder="Your wish" value="${esc(data.msg)}">
-<button id=save>Save</button><button id=restore>Load draft</button><button id=download>Export HTML</button><br>
+<button id=save>Save</button><button id=restore>本机草稿</button><button id=download>Export HTML</button><br>
 Size <input id=sizeInput type=range min=6 max=110> Rotate <input id=angle type=range min=-180 max=180>
 <button id=copyBtn>Duplicate</button><button id=removeBtn>Delete</button><button onclick="layer(1)">Forward</button><button onclick="layer(-1)">Back</button>
 <br><button id=words>+ Text</button><button id=secret>Hide note</button><button onclick="upload(true)">Hide photo</button><button id=clearBtn>Clear secret</button><br>
 ${lib.map(n=>'<button aria-label="'+n+'" onclick="add(item(\''+n+'\'))">'+img(n)+'</button>').join('')}</div>`
 render();sync();editAlbum()
-theme.onchange=()=>{data.theme=theme.selectedIndex;render()}
-recipient.oninput=()=>{data.name=recipient.value;render()}
-message.oninput=()=>{data.msg=message.value;render()}
+theme.onchange=()=>{data.theme=theme.selectedIndex;render(true)}
+recipient.oninput=()=>{data.name=recipient.value;render(true)}
+message.oninput=()=>{data.msg=message.value;render(true)}
 sizeInput.oninput=()=>change('w',+sizeInput.value);angle.oninput=()=>change('r',+angle.value)
 copyBtn.onclick=()=>{if(current())add({...current(),x:(current().x+7)%100})}
-removeBtn.onclick=()=>{if(current()){data.items.splice(selected,1);selected=data.items.length-1;render();sync()}}
+removeBtn.onclick=()=>{if(current()){data.items.splice(selected,1);selected=data.items.length-1;render(true);sync()}}
 words.onclick=()=>{let t=prompt('Your text');if(t)add({...item('text'),text:t})}
 secret.onclick=()=>{let t=prompt('Hidden message',current()?.secret&&!photo(current().secret)?current().secret:'');if(t)hide(t)}
 clearBtn.onclick=()=>change('secret','')
-save.onclick=()=>{try{localStorage.setItem('xmas',JSON.stringify(data));popup('Saved on this device')}catch{popup('Storage full. Export HTML instead.')}}
-restore.onclick=()=>{let d=localStorage.getItem('xmas');if(d){data=JSON.parse(d);editor()}else popup('No draft saved')}
+statusText(saveText)
+save.onclick=()=>{changed();flushDraft();if(!db)statusText('保存不可用，请导出备份')}
+restore.onclick=draftList
 share.onclick=shareCard;download.onclick=exportCard
 }
-function change(key,v){if(current()){current()[key]=v;render()}}
-function layer(d){let i=selected+d;if(!data.items[i]||!current())return;data.items.splice(i,0,data.items.splice(selected,1)[0]);selected=i;render()}
+function change(key,v){if(current()){current()[key]=v;render(true)}}
+function layer(d){let i=selected+d;if(!data.items[i]||!current())return;data.items.splice(i,0,data.items.splice(selected,1)[0]);selected=i;render(true)}
 function hide(v){if(!current()||['tree','pine'].includes(current().n))add(item('star',current()?.x||50,current()?.y||50,14));change('secret',v)}
-function upload(secret){let f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=async()=>{try{if(!f.files.length)return;let im=new Image();im.src=URL.createObjectURL(f.files[0]);try{await im.decode()}finally{URL.revokeObjectURL(im.src)}let c=document.createElement('canvas'),z=Math.min(1,1600/Math.max(im.width,im.height));c.width=im.width*z;c.height=im.height*z;let ctx=c.getContext('2d');ctx.fillStyle='ivory';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height);let v=c.toDataURL('image/jpeg',.86);if(secret)hide(v);else{if(!edit)editor();data.memories.push(v);editAlbum();$("#photos").scrollLeft=$("#photos").scrollWidth;$('#panel').scrollTop=0}}catch{popup('无法读取这张照片，请选择 JPG 或 PNG 图片。')}};f.click()}
+function upload(secret){let f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=async()=>{try{if(!f.files.length)return;let im=new Image();im.src=URL.createObjectURL(f.files[0]);try{await im.decode()}finally{URL.revokeObjectURL(im.src)}let c=document.createElement('canvas'),z=Math.min(1,1600/Math.max(im.width,im.height));c.width=im.width*z;c.height=im.height*z;let ctx=c.getContext('2d');ctx.fillStyle='ivory';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height);let v=c.toDataURL('image/jpeg',.86);if(secret)hide(v);else{if(!edit)editor();data.memories.push(v);editAlbum();changed();$("#photos").scrollLeft=$("#photos").scrollWidth;$('#panel').scrollTop=0}}catch{popup('无法读取这张照片，请选择 JPG 或 PNG 图片。')}};f.click()}
 async function shareCard(){
-try{let r=await fetch('/cards',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});if(r.status===413)return popup('照片过多，请减少照片后再分享。');if(!r.ok)throw Error();let id=await r.text();if(!/^[a-f0-9]{32}$/.test(id))throw Error();let u=location.origin+'/?card='+id;popup('专属链接已生成。拿到链接的人都能查看贺卡和照片。<br><input readonly id=linkBox><button id=clip>复制链接</button>');linkBox.value=u;if(navigator.share){let b=document.createElement('button');b.textContent='发送给朋友';b.onclick=()=>navigator.share({url:u,title:'A little Christmas magic'}).catch(()=>{});clip.after(b)};clip.onclick=async()=>{linkBox.select();try{await navigator.clipboard.writeText(u);clip.textContent='Copied'}catch{document.execCommand('copy')}}}catch{popup('分享未成功，请检查网络后重试。离线文件请使用 Export HTML。')}}
+try{let r=await fetch(apiRoot+'/cards',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});if(r.status===413)return popup('照片过多，请减少照片后再分享。');if(!r.ok)throw Error();let id=await r.text();if(!/^[a-f0-9]{32}$/.test(id))throw Error();let u=location.origin+(pagesHost?'/snoopy-christmas-card/':'/')+'?card='+id;popup('专属链接已生成。拿到链接的人都能查看贺卡和照片。<br><input readonly id=linkBox><button id=clip>复制链接</button>');linkBox.value=u;if(navigator.share){let b=document.createElement('button');b.textContent='发送给朋友';b.onclick=()=>navigator.share({url:u,title:'A little Christmas magic'}).catch(()=>{});clip.after(b)};clip.onclick=async()=>{linkBox.select();try{await navigator.clipboard.writeText(u);clip.textContent='Copied'}catch{document.execCommand('copy')}}}catch{popup('分享未成功，请检查网络后重试。离线文件请使用 Export HTML。')}}
 function exportCard(){
 if(!window.media)return popup('Open Christmas.html to export.')
 let html='<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+$('style').textContent+'</style><main></main><nav><button id=mute>Sound on</button><button id=skip>Skip Intro</button></nav><dialog id=pop></dialog><script>window.media='+JSON.stringify(media)+';window.card='+JSON.stringify(data).replaceAll('<','\\u003c')+';<\/script><script>'+$('#code').textContent+'<\/script>'
 html=html.replace('<script>'+$('#code').textContent.slice(0,10),'<script id=code>'+$('#code').textContent.slice(0,10))
 let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='Christmas.html';a.click()
 }
-async function start(){skip.hidden=true;let id=new URLSearchParams(location.search).get('card');if(id)try{main.innerHTML='<section class=red><div class=center style="width:100px">'+img('gift')+'</div></section>';let res=await fetch('/cards/'+encodeURIComponent(id));if(!res.ok)throw Error();data=await res.json()}catch{main.innerHTML='<button class=center onclick=location.reload()>贺卡加载失败，点此重试</button>';skip.hidden=true;return};intro()}
+async function start(){skip.hidden=true;let id=new URLSearchParams(location.search).get('card');if(id)try{main.innerHTML='<section class=red><div class=center style="width:100px">'+img('gift')+'</div></section>';let res=await fetch(apiRoot+'/cards/'+encodeURIComponent(id));if(!res.ok)throw Error();data=await res.json()}catch{main.innerHTML='<button class=center onclick=location.reload()>贺卡加载失败，点此重试</button>';skip.hidden=true;return};intro()}
 start()
